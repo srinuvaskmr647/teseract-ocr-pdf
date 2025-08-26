@@ -1,0 +1,838 @@
+// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © LudoGH68 & Gowtham Kannakaje L - Merged SMC Structures & Order Blocks
+//@version=5
+
+indicator("SMC Structures & Order Blocks", 
+         overlay=true, 
+         max_labels_count=500, 
+         max_lines_count=500, 
+         max_boxes_count=500, 
+         dynamic_requests=true)
+
+// === IMPORT DEPENDENCIES ===
+import LudoGH68/Drawings_public/1 as d
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === MAIN DISPLAY CONTROL ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+showIndicator = input(true, title='Show Indicator', group="Display Control")
+showStructures = input(true, title='Show SMC Structures', group="Display Control")
+showOrderBlocks = input(true, title='Show Order Blocks', group="Display Control")
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === HELPER FUNCTIONS ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+// Convert line style options to Pine Script line styles
+getLineStyle(lineOption) =>
+    lineOption == "┈" ? line.style_dotted : 
+     lineOption == "╌" ? line.style_dashed : 
+     line.style_solid
+
+// Convert string to line style for order blocks
+f_line_style(styleStr) =>
+    styleStr == "solid" ? line.style_solid : 
+     styleStr == "dotted" ? line.style_dotted : 
+     line.style_dashed
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === SMC STRUCTURES CONFIGURATION ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+// --- Structure Detection Settings ---
+isStructBodyCandleBreak = input(true, title='Break with candle\'s body', group="SMC Structures")
+isCurrentStructToShow = input(true, title='Display current structure', group="SMC Structures")
+structHistoryNbr = input.int(10, 'Number of breaks to show', minval=1, maxval=50, group="SMC Structures")
+
+// --- BOS (Break of Structure) Styling ---
+bullishBosColor = input(color.silver, 'Bullish BOS Color', group="SMC Structures")
+bearishBosColor = input(color.silver, 'Bearish BOS Color', group="SMC Structures")
+bosLineStyleOption = input.string("─", title="BOS Style", group="SMC Structures", options=["─", "┈", "╌"])
+bosLineStyle = getLineStyle(bosLineStyleOption)
+bosLineWidth = input.int(1, title="BOS Width", group="SMC Structures", minval=1, maxval=5)
+
+// --- CHoCH (Change of Character) Styling ---
+bullishChochColor = input(color.yellow, 'Bullish CHoCH Color', group="SMC Structures")
+bearishChochColor = input(color.yellow, 'Bearish CHoCH Color', group="SMC Structures")
+chochLineStyleOption = input.string("─", title="CHoCH Style", group="SMC Structures", options=["─", "┈", "╌"])
+chochLineStyle = getLineStyle(chochLineStyleOption)
+chochLineWidth = input.int(1, title="CHoCH Width", group="SMC Structures", minval=1, maxval=5)
+
+// --- Current Structure Styling ---
+currentStructColor = input(color.blue, 'Current structure Color', group="SMC Structures")
+currentStructLineStyleOption = input.string("─", title="Current structure Style", group="SMC Structures", options=["─", "┈", "╌"])
+currentStructLineStyle = getLineStyle(currentStructLineStyleOption)
+currentStructLineWidth = input.int(1, title="Current structure Width", group="SMC Structures", minval=1, maxval=5)
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === FIBONACCI RETRACEMENT LEVELS ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+// Fibonacci Level 1 (0.786)
+isFibo1ToShow = input(true, title="", group="Structure Fibonacci", inline="Fibo1")
+fibo1Value = input.float(0.786, title="", group="Structure Fibonacci", inline="Fibo1")
+fibo1Color = input(#64b5f6, title="", group="Structure Fibonacci", inline="Fibo1")
+fibo1StyleOption = input.string("─", title="", group="Structure Fibonacci", options=["─", "┈", "╌"], inline="Fibo1")
+fibo1Style = getLineStyle(fibo1StyleOption)
+fibo1LineWidth = input.int(1, title="", group="Structure Fibonacci", minval=1, maxval=5, inline="Fibo1")
+
+// Fibonacci Level 2 (0.705)
+isFibo2ToShow = input(true, title="", group="Structure Fibonacci", inline="Fibo2")
+fibo2Value = input.float(0.705, title="", group="Structure Fibonacci", inline="Fibo2")
+fibo2Color = input(#f23645, title="", group="Structure Fibonacci", inline="Fibo2")
+fibo2StyleOption = input.string("─", title="", group="Structure Fibonacci", options=["─", "┈", "╌"], inline="Fibo2")
+fibo2Style = getLineStyle(fibo2StyleOption)
+fibo2LineWidth = input.int(1, title="", group="Structure Fibonacci", minval=1, maxval=5, inline="Fibo2")
+
+// Fibonacci Level 3 (0.618)
+isFibo3ToShow = input(true, title="", group="Structure Fibonacci", inline="Fibo3")
+fibo3Value = input.float(0.618, title="", group="Structure Fibonacci", inline="Fibo3")
+fibo3Color = input(#089981, title="", group="Structure Fibonacci", inline="Fibo3")
+fibo3StyleOption = input.string("─", title="", group="Structure Fibonacci", options=["─", "┈", "╌"], inline="Fibo3")
+fibo3Style = getLineStyle(fibo3StyleOption)
+fibo3LineWidth = input.int(1, title="", group="Structure Fibonacci", minval=1, maxval=5, inline="Fibo3")
+
+// Fibonacci Level 4 (0.5)
+isFibo4ToShow = input(true, title="", group="Structure Fibonacci", inline="Fibo4")
+fibo4Value = input.float(0.5, title="", group="Structure Fibonacci", inline="Fibo4")
+fibo4Color = input(#4caf50, title="", group="Structure Fibonacci", inline="Fibo4")
+fibo4StyleOption = input.string("─", title="", group="Structure Fibonacci", options=["─", "┈", "╌"], inline="Fibo4")
+fibo4Style = getLineStyle(fibo4StyleOption)
+fibo4LineWidth = input.int(1, title="", group="Structure Fibonacci", minval=1, maxval=5, inline="Fibo4")
+
+// Fibonacci Level 5 (0.382)
+isFibo5ToShow = input(true, title="", group="Structure Fibonacci", inline="Fibo5")
+fibo5Value = input.float(0.382, title="", group="Structure Fibonacci", inline="Fibo5")
+fibo5Color = input(#81c784, title="", group="Structure Fibonacci", inline="Fibo5")
+fibo5StyleOption = input.string("─", title="", group="Structure Fibonacci", options=["─", "┈", "╌"], inline="Fibo5")
+fibo5Style = getLineStyle(fibo5StyleOption)
+fibo5LineWidth = input.int(1, title="", group="Structure Fibonacci", minval=1, maxval=5, inline="Fibo5")
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === ORDER BLOCKS CONFIGURATION ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+// --- General Order Block Settings ---
+mitigation_type = input.string("Close", title="Mitigation Type", options=["Close", "Wick"], group="Order Blocks General")
+show_simple = input(true, title='Show simple version (non-extended)', group="Order Blocks General")
+show_ob_midline = input(true, title="Show OB 50% Line", group="Order Blocks General")
+show_ob_fill = input(true, title="Show OB Fill", group="Order Blocks General")
+max_lookback = input.int(500, title="Maximum Lookback Bars", minval=100, maxval=5000, group="Order Blocks General", 
+                         tooltip="Limits how far back OB lines can extend to prevent Pine Script errors")
+
+// --- HTF (Higher Time Frame) Order Blocks ---
+show_htf_obs = input(true, title='Show HTF Order Blocks', group="HTF Order Blocks")
+mtf_tf = input.timeframe("15", title="HTF Timeframe", group="HTF Order Blocks")
+delete_htf_mitigated = input(true, title='Delete Fully Mitigated HTF OBs', group="HTF Order Blocks")
+show_htf_covered_OB = input(true, title="Show HTF Covered OBs", group="HTF Order Blocks")
+max_htf_obs = input.int(8, title="Maximum HTF Order Blocks", minval=1, maxval=50, group="HTF Order Blocks")
+
+// --- LTF (Lower Time Frame) Order Blocks ---
+show_ltf_obs = input.bool(true, title="Show LTF Order Blocks", group="LTF Order Blocks")
+delete_ltf_mitigated = input(true, title='Delete Fully Mitigated LTF OBs', group="LTF Order Blocks")
+max_ltf_obs = input.int(5, title="Maximum LTF Order Blocks", minval=1, maxval=50, group="LTF Order Blocks")
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === STYLING CONFIGURATIONS ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+// --- HTF Order Block Styling ---
+htf_border_bull = input.color(color.rgb(71, 239, 245, 80), title="HTF Bullish Lines", group="HTF Styling")
+htf_border_bear = input.color(color.rgb(198, 70, 248, 80), title="HTF Bearish Lines", group="HTF Styling")
+htf_fill_bull = input.color(color.rgb(71, 239, 245, 90), title="HTF Bullish Fill", group="HTF Styling")
+htf_fill_bear = input.color(color.rgb(198, 70, 248, 90), title="HTF Bearish Fill", group="HTF Styling")
+htf_fill_mitigated_bull = input.color(color.rgb(255, 193, 7, 85), title="HTF Bullish Mitigated", group="HTF Styling")
+htf_fill_mitigated_bear = input.color(color.rgb(255, 87, 34, 85), title="HTF Bearish Mitigated", group="HTF Styling")
+htf_border_style = input.string("solid", title="HTF Line Style", options=["solid", "dotted", "dashed"], group="HTF Styling")
+htf_border_width = input.int(2, title="HTF Line Width", minval=1, maxval=5, group="HTF Styling")
+
+// --- LTF Order Block Styling ---
+ltf_border_bull = input.color(color.rgb(0, 180, 255, 80), title="LTF Bullish Lines", group="LTF Styling")
+ltf_border_bear = input.color(color.rgb(255, 80, 80, 80), title="LTF Bearish Lines", group="LTF Styling")
+ltf_fill_bull = input.color(color.rgb(0, 180, 255, 90), title="LTF Bullish Fill", group="LTF Styling")
+ltf_fill_bear = input.color(color.rgb(255, 80, 80, 90), title="LTF Bearish Fill", group="LTF Styling")
+ltf_fill_mitigated_bull = input.color(color.rgb(255, 193, 7, 85), title="LTF Bullish Mitigated", group="LTF Styling")
+ltf_fill_mitigated_bear = input.color(color.rgb(255, 87, 34, 85), title="LTF Bearish Mitigated", group="LTF Styling")
+ltf_border_style = input.string("solid", title="LTF Line Style", options=["solid", "dotted", "dashed"], group="LTF Styling")
+ltf_border_width = input.int(1, title="LTF Line Width", minval=1, maxval=3, group="LTF Styling")
+
+// --- OB Midline Styling ---
+ob_midline_color = input.color(color.orange, title="Midline Color", group="OB Midline Styling")
+ob_midline_style = input.string("dashed", title="Midline Style", options=["solid", "dotted", "dashed"], group="OB Midline Styling")
+ob_midline_width = input.int(1, title="Midline Width", minval=1, maxval=3, group="OB Midline Styling")
+
+// --- Candle Coloring ---
+colour_htf_candles = input(true, title='Color HTF OB Candles', group="Candle Coloring")
+htf_bull_candle = input.color(color.rgb(76, 175, 80), title="HTF Bullish Candle", group="Candle Coloring")
+htf_bear_candle = input.color(color.rgb(255, 82, 82), title="HTF Bearish Candle", group="Candle Coloring")
+colour_ltf_candles = input.bool(true, title="Color LTF OB Candles", group="Candle Coloring")
+ltf_bull_candle = input.color(color.rgb(0, 180, 255), title="LTF Bullish Candle", group="Candle Coloring")
+ltf_bear_candle = input.color(color.rgb(255, 80, 80), title="LTF Bearish Candle", group="Candle Coloring")
+
+// --- OB Labels ---
+label_offset = input.int(1, title="Label Offset (bars to the right)", minval=0, maxval=50, group="OB Labels")
+show_tf_labels = input.bool(true, title="Show Timeframe Labels", group="OB Labels")
+tf_label_color = input.color(color.white, title="Label Text Color", group="OB Labels")
+tf_label_size = input.string("small", title="Label Size", options=["tiny", "small", "normal", "large"], group="OB Labels")
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === SMC STRUCTURES CORE FUNCTIONS ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+// Find the highest bar within lookback period with proper validation
+get_structure_highest_bar(lookback) =>
+    var int idx = 0
+    maxBar = bar_index > lookback ? ta.highestbars(high, lookback) : ta.highestbars(high, bar_index + 1)
+    for i = 0 to lookback - 1 by 1
+        if high[i+1] > high[i+2] and high[i] <= high[i+1] and ((i+1) * -1) >= maxBar
+            idx := (i+1) * -1
+    idx := idx == 0 ? maxBar : idx
+
+// Find the lowest bar within lookback period with proper validation
+get_structure_lowest_bar(lookback) =>
+    var int idx = 0
+    minBar = bar_index > lookback ? ta.lowestbars(low, lookback) : ta.lowestbars(low, bar_index + 1)
+    for i = 0 to lookback - 1 by 1
+        if low[i+1] < low[i+2] and low[i] >= low[i+1] and ((i+1) * -1) >= minBar
+            idx := (i+1) * -1
+    idx := idx == 0 ? minBar : idx
+
+// Check if structure high is broken
+is_structure_high_broken(_highStructBreakPrice, _structureHigh, _structureHighStartIndex, _structureDirection) =>
+    var bool res = false
+    if (_highStructBreakPrice > _structureHigh and bar_index[1] > _structureHighStartIndex) or 
+       (_structureDirection == 1 and _highStructBreakPrice > _structureHigh)
+        res := true
+    else
+        res := false
+    res
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === VARIABLE DECLARATIONS ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+// --- SMC Structure Variables ---
+var array<line> structureLines = array.new_line(0)
+var array<label> structureLabels = array.new_label(0)
+var float structureHigh = 0.0
+var float structureLow = 0.0
+var float fibo1Price = 0.0
+var float fibo2Price = 0.0
+var float fibo3Price = 0.0
+var float fibo4Price = 0.0
+var float fibo5Price = 0.0
+var int structureHighStartIndex = 0
+var int structureLowStartIndex = 0
+var int structureDirection = 0
+var int fibo1StartIndex = 0
+var int fibo2StartIndex = 0
+var int fibo3StartIndex = 0
+var int fibo4StartIndex = 0
+var int fibo5StartIndex = 0
+var line structureHighLine = na
+var line structureLowLine = na
+var line fibo1Line = na
+var line fibo2Line = na
+var line fibo3Line = na
+var line fibo4Line = na
+var line fibo5Line = na
+var label fibo1Label = na
+var label fibo2Label = na
+var label fibo3Label = na
+var label fibo4Label = na
+var label fibo5Label = na
+var bool isBOSAlert = false
+var bool isCHOCHAlert = false
+
+// --- Candle Color Variables ---
+var bool htf_bull_candle_color = false
+var bool htf_bear_candle_color = false
+var bool ltf_bull_candle_color = false
+var bool ltf_bear_candle_color = false
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === ORDER BLOCKS DATA STRUCTURES ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+// Order block mitigation levels
+Aa_ltf = mitigation_type == "Close" ? close[1] : low
+Aaa_ltf = mitigation_type == "Close" ? close[1] : high
+
+// HTF data request for order block detection
+htf_high_0 = request.security(syminfo.tickerid, mtf_tf, high)
+htf_low_0 = request.security(syminfo.tickerid, mtf_tf, low)
+htf_high_1 = request.security(syminfo.tickerid, mtf_tf, high[1])
+htf_low_1 = request.security(syminfo.tickerid, mtf_tf, low[1])
+htf_high_2 = request.security(syminfo.tickerid, mtf_tf, high[2])
+htf_low_2 = request.security(syminfo.tickerid, mtf_tf, low[2])
+htf_high_3 = request.security(syminfo.tickerid, mtf_tf, high[3])
+htf_low_3 = request.security(syminfo.tickerid, mtf_tf, low[3])
+htf_high_4 = request.security(syminfo.tickerid, mtf_tf, high[4])
+htf_low_4 = request.security(syminfo.tickerid, mtf_tf, low[4])
+htf_open_2 = request.security(syminfo.tickerid, mtf_tf, open[2])
+htf_close_2 = request.security(syminfo.tickerid, mtf_tf, close[2])
+htf_open_3 = request.security(syminfo.tickerid, mtf_tf, open[3])
+htf_close_3 = request.security(syminfo.tickerid, mtf_tf, close[3])
+htf_open_4 = request.security(syminfo.tickerid, mtf_tf, open[4])
+htf_close_4 = request.security(syminfo.tickerid, mtf_tf, close[4])
+htf_close_1 = request.security(syminfo.tickerid, mtf_tf, close[1])
+
+// Custom type for Order Block data
+type OBData
+    line top_line
+    line bot_line
+    line mid_line
+    box fill_box
+    box mitigated_box
+    label lbl
+    float top_price
+    float bot_price
+    int left_bar
+    bool is_mitigated
+    float mitigation_level
+    float current_mitigation_level
+    bool is_fully_mitigated
+    string ob_type
+
+// Order Block arrays
+var OBData[] htf_bullish_obs = array.new<OBData>()
+var OBData[] htf_bearish_obs = array.new<OBData>()
+var OBData[] ltf_bullish_obs = array.new<OBData>()
+var OBData[] ltf_bearish_obs = array.new<OBData>()
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === ORDER BLOCK DETECTION LOGIC ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+// --- HTF Bullish Order Block Detection ---
+htf_bull_ob_2bar = htf_low_0 - htf_high_2 > 0 and htf_open_2 > htf_close_2 and htf_close_1 > htf_high_2
+htf_bull_ob_3bar = htf_low_0 - htf_high_2 > 0 and htf_open_2 <= htf_close_2 and htf_open_3 > htf_close_3 and 
+                   htf_close_1 > htf_high_3 and not(htf_open_2 > htf_close_2)
+htf_bull_ob_4bar = htf_low_0 - htf_high_2 > 0 and htf_open_2 <= htf_close_2 and htf_open_3 <= htf_close_3 and 
+                   htf_open_4 > htf_close_4 and htf_close_1 > htf_high_4 and 
+                   not(htf_open_2 > htf_close_2 or htf_open_3 > htf_close_3)
+
+// --- HTF Bullish Order Block Validation ---
+htf_bull_3bar_valid = not(((htf_low_1 - htf_high_3) > 0) and htf_open_3 > htf_close_3)
+htf_bull_4bar_valid = not(((htf_low_1 - htf_high_3) > 0) and htf_open_3 > htf_close_3) and 
+                      not(((htf_low_2 - htf_high_4) > 0) and htf_open_4 > htf_close_4) and 
+                      not(((htf_low_1 - htf_high_3) > 0) and htf_open_4 > htf_close_4)
+
+// --- HTF Bearish Order Block Detection ---
+htf_bear_ob_2bar = htf_low_2 - htf_high_0 > 0 and htf_open_2 < htf_close_2 and htf_close_1 < htf_low_2
+htf_bear_ob_3bar = htf_low_2 - htf_high_0 > 0 and htf_open_2 >= htf_close_2 and htf_open_3 < htf_close_3 and 
+                   htf_close_1 < htf_low_3 and not(htf_open_2 < htf_close_2)
+htf_bear_ob_4bar = htf_low_2 - htf_high_0 > 0 and htf_open_2 >= htf_close_2 and htf_open_3 >= htf_close_3 and 
+                   htf_open_4 < htf_close_4 and htf_close_1 < htf_low_4 and 
+                   not(htf_open_2 < htf_close_2 or htf_open_3 < htf_close_3)
+
+// --- HTF Bearish Order Block Validation ---
+htf_bear_3bar_valid = not(((htf_low_3 - htf_high_1) > 0) and htf_open_3 < htf_close_3)
+htf_bear_4bar_valid = not(((htf_low_3 - htf_high_1) > 0) and htf_open_3 < htf_close_3) and 
+                      not(((htf_low_4 - htf_high_2) > 0) and htf_open_4 < htf_close_4) and 
+                      not(((htf_low_3 - htf_high_1) > 0) and htf_open_4 < htf_close_4)
+
+// --- LTF Order Block Detection ---
+ltf_is_bull_ob = low - high[2] > 0 and open[2] > close[2] and (close[1] > high[2])
+ltf_is_bear_ob = low[2] - high > 0 and open[2] < close[2] and (close[1] < low[2])
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === ORDER BLOCK HELPER FUNCTIONS ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+// Delete order block visual elements
+f_delete_ob(OBData ob_data) =>
+    line.delete(ob_data.top_line)
+    line.delete(ob_data.bot_line)
+    if not na(ob_data.mid_line)
+        line.delete(ob_data.mid_line)
+    if not na(ob_data.fill_box)
+        box.delete(ob_data.fill_box)
+    if not na(ob_data.mitigated_box)
+        box.delete(ob_data.mitigated_box)
+    if not na(ob_data.lbl)
+        label.delete(ob_data.lbl)
+
+// Check if two price ranges overlap
+f_overlaps(float top1, float bot1, float top2, float bot2) =>
+    not (top1 < bot2 or top2 < bot1)
+
+// Clean old order blocks to maintain maximum count
+f_clean_old_obs(array<OBData> ob_array, max_count) =>
+    while array.size(ob_array) > max_count
+        old_ob = array.shift(ob_array)
+        f_delete_ob(old_ob)
+
+// Add new order block to array
+f_add_ob(array<OBData> ob_array, left, top, right, bottom, border_color, fill_color, mitigation_color, 
+         ob_text, text_color, border_style, border_width, midline_color, midline_style, midline_width, 
+         tf_str, tf_label, ob_type_str, max_count) =>
+    
+    overlap_found = false
+    if array.size(ob_array) > 0
+        for i = 0 to array.size(ob_array) - 1
+            existing_ob = array.get(ob_array, i)
+            if f_overlaps(top, bottom, existing_ob.top_price, existing_ob.bot_price)
+                overlap_found := true
+                break
+    
+    if not overlap_found
+        safe_left = math.max(left, bar_index - max_lookback)
+        
+        line top_line = line.new(safe_left, top, right, top, color=border_color, width=border_width, 
+                                style=f_line_style(border_style), extend=show_simple ? extend.none : extend.right)
+        line bot_line = line.new(safe_left, bottom, right, bottom, color=border_color, width=border_width, 
+                                style=f_line_style(border_style), extend=show_simple ? extend.none : extend.right)
+        
+        float _mid = (top + bottom) / 2.0
+        line mid_line = na
+        if show_ob_midline
+            mid_line := line.new(safe_left, _mid, right, _mid, color=midline_color, 
+                               style=f_line_style(midline_style), width=midline_width, 
+                               extend=show_simple ? extend.none : extend.right)
+        
+        box fill_box = na
+        if show_ob_fill
+            fill_box := box.new(safe_left, top, right, bottom, border_color=color.new(border_color, 100), 
+                              bgcolor=fill_color, extend=show_simple ? extend.none : extend.right)
+        
+        label lbl = na
+        if show_tf_labels
+            lbl := label.new(right + label_offset, _mid, tf_label, xloc=xloc.bar_index, yloc=yloc.price, 
+                           color=color.new(color.black, 100), textcolor=tf_label_color, 
+                           size=tf_label_size == "tiny" ? size.tiny : tf_label_size == "small" ? size.small : 
+                                tf_label_size == "normal" ? size.normal : size.large, 
+                           style=label.style_label_right)
+        
+        ob_data = OBData.new(top_line, bot_line, mid_line, fill_box, na, lbl, top, bottom, safe_left, 
+                           false, na, na, false, ob_type_str)
+        array.push(ob_array, ob_data)
+        f_clean_old_obs(ob_array, max_count)
+
+// Update order block visual elements and mitigation status
+f_update_ob(array<OBData> ob_array, is_bull, mitigation, _Aa, _Aaa, mitigation_color, delete_when_mitigated) =>
+    i = 0
+    while i < array.size(ob_array)
+        ob_data = array.get(ob_array, i)
+        
+        // Update line positions
+        line.set_x2(ob_data.top_line, bar_index)
+        line.set_x2(ob_data.bot_line, bar_index)
+        line.set_extend(ob_data.top_line, show_simple ? extend.none : extend.right)
+        line.set_extend(ob_data.bot_line, show_simple ? extend.none : extend.right)
+        
+        // Update midline if enabled
+        if not na(ob_data.mid_line)
+            float _mid = (ob_data.top_price + ob_data.bot_price) / 2.0
+            line.set_x2(ob_data.mid_line, bar_index)
+            line.set_y1(ob_data.mid_line, _mid)
+            line.set_y2(ob_data.mid_line, _mid)
+            line.set_extend(ob_data.mid_line, show_simple ? extend.none : extend.right)
+        
+        // Update label position
+        if not na(ob_data.lbl)
+            float _mid = (ob_data.top_price + ob_data.bot_price) / 2.0
+            label.set_x(ob_data.lbl, bar_index + label_offset)
+            label.set_y(ob_data.lbl, _mid)
+        
+        // Check for price interaction with order block
+        bool price_in_ob = false
+        float current_penetration = na
+        
+        if is_bull
+            if _Aa <= ob_data.top_price and _Aa >= ob_data.bot_price
+                price_in_ob := true
+                current_penetration := _Aa
+        else
+            if _Aaa >= ob_data.bot_price and _Aaa <= ob_data.top_price
+                price_in_ob := true
+                current_penetration := _Aaa
+        
+        // Update mitigation level
+        if price_in_ob and mitigation
+            if na(ob_data.current_mitigation_level)
+                ob_data.current_mitigation_level := current_penetration
+            else
+                if is_bull
+                    ob_data.current_mitigation_level := math.min(ob_data.current_mitigation_level, current_penetration)
+                else
+                    ob_data.current_mitigation_level := math.max(ob_data.current_mitigation_level, current_penetration)
+        
+        // Check for full mitigation
+        bool fully_mitigated = (is_bull and _Aa <= ob_data.bot_price) or (not is_bull and _Aaa >= ob_data.top_price)
+        
+        if fully_mitigated and not ob_data.is_fully_mitigated
+            ob_data.is_fully_mitigated := true
+            ob_data.mitigation_level := is_bull ? _Aa : _Aaa
+        
+        // Update mitigation visualization
+        if not na(ob_data.current_mitigation_level) and show_ob_fill and not na(ob_data.fill_box)
+            if not na(ob_data.mitigated_box)
+                box.delete(ob_data.mitigated_box)
+                ob_data.mitigated_box := na
+            
+            safe_left = math.max(ob_data.left_bar, bar_index - max_lookback)
+            
+            if is_bull
+                float mitig_top = ob_data.top_price
+                float mitig_bot = ob_data.current_mitigation_level
+                ob_data.mitigated_box := box.new(safe_left, mitig_top, bar_index, mitig_bot, 
+                                               border_color=color.new(mitigation_color, 100), 
+                                               bgcolor=mitigation_color, 
+                                               extend=show_simple ? extend.none : extend.right)
+                box.set_top(ob_data.fill_box, ob_data.current_mitigation_level)
+            else
+                float mitig_top = ob_data.current_mitigation_level
+                float mitig_bot = ob_data.bot_price
+                ob_data.mitigated_box := box.new(safe_left, mitig_top, bar_index, mitig_bot, 
+                                               border_color=color.new(mitigation_color, 100), 
+                                               bgcolor=mitigation_color, 
+                                               extend=show_simple ? extend.none : extend.right)
+                box.set_bottom(ob_data.fill_box, ob_data.current_mitigation_level)
+        
+        // Update box positions
+        if not na(ob_data.fill_box)
+            box.set_right(ob_data.fill_box, bar_index)
+            box.set_extend(ob_data.fill_box, show_simple ? extend.none : extend.right)
+        
+        if not na(ob_data.mitigated_box)
+            box.set_right(ob_data.mitigated_box, bar_index)
+            box.set_extend(ob_data.mitigated_box, show_simple ? extend.none : extend.right)
+        
+        // Remove fully mitigated order blocks if enabled
+        if delete_when_mitigated and ob_data.is_fully_mitigated
+            f_delete_ob(ob_data)
+            array.remove(ob_array, i)
+            continue
+        
+        i += 1
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === MAIN PROCESSING LOGIC ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+if showIndicator
+    
+    // --- SMC STRUCTURES PROCESSING ---
+    if showStructures
+        // Initialize structure variables on first bar
+        if bar_index == 0
+            structureHighStartIndex := bar_index
+            structureLowStartIndex := bar_index
+            structureHigh := high
+            structureLow := low
+        
+        // Calculate structure points
+        highest = bar_index > 10 ? ta.highest(10) : ta.highest(bar_index + 1)
+        highestBar = bar_index > 10 ? ta.highestbars(high, 10) : ta.highestbars(high, bar_index + 1)
+        lowest = bar_index > 10 ? ta.lowest(10) : ta.lowest(bar_index + 1)
+        lowestBar = bar_index > 10 ? ta.lowestbars(low, 10) : ta.lowestbars(low, bar_index + 1)
+        structureMaxBar = bar_index + get_structure_highest_bar(10)
+        structureMinBar = bar_index + get_structure_lowest_bar(10)
+        
+        // Determine break conditions based on body or wick setting
+        lowStructBreakPrice = isStructBodyCandleBreak ? close : low
+        highStructBreakPrice = isStructBodyCandleBreak ? close : high
+        
+        // Check for structure breaks
+        isStuctureLowBroken = (lowStructBreakPrice < structureLow and 
+                              lowStructBreakPrice[1] >= structureLow and 
+                              lowStructBreakPrice[2] >= structureLow and 
+                              lowStructBreakPrice[3] >= structureLow and 
+                              bar_index[1] > structureLowStartIndex and 
+                              bar_index[2] > structureLowStartIndex and 
+                              bar_index[3] > structureLowStartIndex) or 
+                             (structureDirection == 2 and lowStructBreakPrice < structureLow)
+        
+        isStructureHighBroken = (highStructBreakPrice > structureHigh and 
+                                highStructBreakPrice[1] <= structureHigh and 
+                                highStructBreakPrice[2] <= structureHigh and 
+                                highStructBreakPrice[3] <= structureHigh and 
+                                bar_index[1] > structureHighStartIndex and 
+                                bar_index[2] > structureHighStartIndex and 
+                                bar_index[3] > structureHighStartIndex) or 
+                               (structureDirection == 1 and highStructBreakPrice > structureHigh)
+        
+        // Process structure low break
+        if isStuctureLowBroken
+            // Manage structure history
+            if array.size(structureLines) >= structHistoryNbr
+                d.delete_line(array.get(structureLines, 0), array.get(structureLabels, 0))
+                array.remove(structureLabels, 0)
+                array.remove(structureLines, 0)
+            
+            // Determine if BOS or CHoCH
+            if structureDirection == 1
+                array.push(structureLines, line.new(structureLowStartIndex, structureLow, bar_index, structureLow, 
+                                                 xloc=xloc.bar_index, extend=extend.none, color=bearishBosColor, 
+                                                 style=bosLineStyle, width=bosLineWidth))
+                array.push(structureLabels, label.new((bar_index + structureLowStartIndex) / 2, structureLow, 
+                                                    text="BOS", style=label.style_none, textcolor=bearishBosColor))
+                isBOSAlert := true
+            else
+                array.push(structureLines, line.new(structureLowStartIndex, structureLow, bar_index, structureLow, 
+                                                 xloc=xloc.bar_index, extend=extend.none, color=bearishChochColor, 
+                                                 style=chochLineStyle, width=chochLineWidth))
+                array.push(structureLabels, label.new((bar_index + structureLowStartIndex) / 2, structureLow, 
+                                                    text="CHoCH", style=label.style_none, textcolor=bearishChochColor))
+                isCHOCHAlert := true
+            
+            // Update structure state
+            structureDirection := 1
+            structureHighStartIndex := structureMaxBar
+            structureLowStartIndex := bar_index
+            structureHigh := high[bar_index - structureHighStartIndex]
+            structureLow := low
+        
+        // Process structure high break
+        else if isStructureHighBroken
+            // Manage structure history
+            if array.size(structureLines) >= structHistoryNbr
+                d.delete_line(array.get(structureLines, 0), array.get(structureLabels, 0))
+                array.remove(structureLabels, 0)
+                array.remove(structureLines, 0)
+            
+            // Determine if BOS or CHoCH
+            if structureDirection == 2
+                array.push(structureLines, line.new(structureHighStartIndex, structureHigh, bar_index, structureHigh, 
+                                                 xloc=xloc.bar_index, extend=extend.none, color=bullishBosColor, 
+                                                 style=bosLineStyle, width=bosLineWidth))
+                array.push(structureLabels, label.new((bar_index + structureHighStartIndex) / 2, structureHigh, 
+                                                    text="BOS", style=label.style_none, textcolor=bullishBosColor))
+                isBOSAlert := true
+            else
+                array.push(structureLines, line.new(structureHighStartIndex, structureHigh, bar_index, structureHigh, 
+                                                 xloc=xloc.bar_index, extend=extend.none, color=bullishChochColor, 
+                                                 style=chochLineStyle, width=chochLineWidth))
+                array.push(structureLabels, label.new((bar_index + structureHighStartIndex) / 2, structureHigh, 
+                                                    text="CHoCH", style=label.style_none, textcolor=bullishChochColor))
+                isCHOCHAlert := true
+            
+            // Update structure state
+            structureDirection := 2
+            structureHighStartIndex := bar_index
+            structureLowStartIndex := structureMinBar
+            structureHigh := high
+            structureLow := low[bar_index - structureLowStartIndex]
+        
+        // Update current structures without breaks
+        else
+            isBOSAlert := false
+            isCHOCHAlert := false
+            
+            // Update structure high
+            if high > structureHigh and (structureDirection == 0 or structureDirection == 2)
+                if not(isStructBodyCandleBreak) or 
+                   not(isStructBodyCandleBreak and bar_index[1] > structureHighStartIndex and 
+                       bar_index[2] > structureHighStartIndex and bar_index[3] > structureHighStartIndex)
+                    structureHigh := high
+                    structureHighStartIndex := bar_index
+            
+            // Update structure low
+            else if low < structureLow and (structureDirection == 0 or structureDirection == 1)
+                if not(isStructBodyCandleBreak) or 
+                   not(isStructBodyCandleBreak and bar_index[1] > structureLowStartIndex and 
+                       bar_index[2] > structureLowStartIndex and bar_index[3] > structureLowStartIndex)
+                    structureLow := low
+                    structureLowStartIndex := bar_index
+        
+        // Calculate structure range for Fibonacci levels
+        structureRange = math.abs(structureHigh - structureLow)
+        
+        // Display current structure lines and Fibonacci levels
+        if isCurrentStructToShow
+            // Update current structure lines
+            d.delete_line(structureHighLine, na)
+            d.delete_line(structureLowLine, na)
+            structureHighLine := line.new(structureHighStartIndex, structureHigh, bar_index, structureHigh, 
+                                        xloc.bar_index, color=currentStructColor, style=currentStructLineStyle, 
+                                        width=currentStructLineWidth)
+            structureLowLine := line.new(structureLowStartIndex, structureLow, bar_index, structureLow, 
+                                       xloc.bar_index, color=currentStructColor, style=currentStructLineStyle, 
+                                       width=currentStructLineWidth)
+            
+            // Update Fibonacci levels
+            if isFibo1ToShow
+                d.delete_line(fibo1Line, fibo1Label)
+                fibo1Price := structureDirection == 1 ? 
+                             structureHigh - (structureRange - structureRange * fibo1Value) : 
+                             structureLow + (structureRange - structureRange * fibo1Value)
+                fibo1StartIndex := structureDirection == 1 ? structureHighStartIndex : structureLowStartIndex
+                fibo1Line := line.new(fibo1StartIndex, fibo1Price, bar_index, fibo1Price, xloc.bar_index, 
+                                    color=fibo1Color, style=fibo1Style, width=fibo1LineWidth)
+                fibo1Label := label.new(bar_index + 20, fibo1Price, 
+                                      text=str.tostring(fibo1Value) + "(" + str.tostring(fibo1Price) + ")", 
+                                      style=label.style_none, textcolor=fibo1Color)
+            
+            if isFibo2ToShow
+                d.delete_line(fibo2Line, fibo2Label)
+                fibo2Price := structureDirection == 1 ? 
+                             structureHigh - (structureRange - structureRange * fibo2Value) : 
+                             structureLow + (structureRange - structureRange * fibo2Value)
+                fibo2StartIndex := structureDirection == 1 ? structureHighStartIndex : structureLowStartIndex
+                fibo2Line := line.new(fibo2StartIndex, fibo2Price, bar_index, fibo2Price, xloc.bar_index, 
+                                    color=fibo2Color, style=fibo2Style, width=fibo2LineWidth)
+                fibo2Label := label.new(bar_index + 20, fibo2Price, 
+                                      text=str.tostring(fibo2Value) + "(" + str.tostring(fibo2Price) + ")", 
+                                      style=label.style_none, textcolor=fibo2Color)
+            
+            if isFibo3ToShow
+                d.delete_line(fibo3Line, fibo3Label)
+                fibo3Price := structureDirection == 1 ? 
+                             structureHigh - (structureRange - structureRange * fibo3Value) : 
+                             structureLow + (structureRange - structureRange * fibo3Value)
+                fibo3StartIndex := structureDirection == 1 ? structureHighStartIndex : structureLowStartIndex
+                fibo3Line := line.new(fibo3StartIndex, fibo3Price, bar_index, fibo3Price, xloc.bar_index, 
+                                    color=fibo3Color, style=fibo3Style, width=fibo3LineWidth)
+                fibo3Label := label.new(bar_index + 20, fibo3Price, 
+                                      text=str.tostring(fibo3Value) + "(" + str.tostring(fibo3Price) + ")", 
+                                      style=label.style_none, textcolor=fibo3Color)
+            
+            if isFibo4ToShow
+                d.delete_line(fibo4Line, fibo4Label)
+                fibo4Price := structureDirection == 1 ? 
+                             structureHigh - (structureRange - structureRange * fibo4Value) : 
+                             structureLow + (structureRange - structureRange * fibo4Value)
+                fibo4StartIndex := structureDirection == 1 ? structureHighStartIndex : structureLowStartIndex
+                fibo4Line := line.new(fibo4StartIndex, fibo4Price, bar_index, fibo4Price, xloc.bar_index, 
+                                    color=fibo4Color, style=fibo4Style, width=fibo4LineWidth)
+                fibo4Label := label.new(bar_index + 20, fibo4Price, 
+                                      text=str.tostring(fibo4Value) + "(" + str.tostring(fibo4Price) + ")", 
+                                      style=label.style_none, textcolor=fibo4Color)
+            
+            if isFibo5ToShow
+                d.delete_line(fibo5Line, fibo5Label)
+                fibo5Price := structureDirection == 1 ? 
+                             structureHigh - (structureRange - structureRange * fibo5Value) : 
+                             structureLow + (structureRange - structureRange * fibo5Value)
+                fibo5StartIndex := structureDirection == 1 ? structureHighStartIndex : structureLowStartIndex
+                fibo5Line := line.new(fibo5StartIndex, fibo5Price, bar_index, fibo5Price, xloc.bar_index, 
+                                    color=fibo5Color, style=fibo5Style, width=fibo5LineWidth)
+                fibo5Label := label.new(bar_index + 20, fibo5Price, 
+                                      text=str.tostring(fibo5Value) + "(" + str.tostring(fibo5Price) + ")", 
+                                      style=label.style_none, textcolor=fibo5Color)
+    
+    // --- ORDER BLOCKS PROCESSING ---
+    if showOrderBlocks
+        // Initialize order block detection
+        OB_bar = 0
+        
+        // --- HTF BULLISH ORDER BLOCK CREATION ---
+        if show_htf_obs and htf_bull_ob_2bar
+            OB_bar := 2
+            f_add_ob(htf_bullish_obs, bar_index-OB_bar, htf_high_2, bar_index, htf_low_2, htf_border_bull, 
+                     htf_fill_bull, htf_fill_mitigated_bull, "HTF Naked OB", color.white, htf_border_style, 
+                     htf_border_width, ob_midline_color, ob_midline_style, ob_midline_width, mtf_tf, 
+                     "HTF: " + mtf_tf, "HTF_BULL", max_htf_obs)
+        
+        if show_htf_obs and show_htf_covered_OB and htf_bull_ob_3bar and htf_bull_3bar_valid
+            OB_bar := 3
+            f_add_ob(htf_bullish_obs, bar_index-OB_bar, htf_high_3, bar_index, htf_low_3, htf_border_bull, 
+                     htf_fill_bull, htf_fill_mitigated_bull, "HTF Covered OB", color.white, htf_border_style, 
+                     htf_border_width, ob_midline_color, ob_midline_style, ob_midline_width, mtf_tf, 
+                     "HTF: " + mtf_tf, "HTF_BULL", max_htf_obs)
+        
+        if show_htf_obs and show_htf_covered_OB and htf_bull_ob_4bar and htf_bull_4bar_valid
+            OB_bar := 4
+            f_add_ob(htf_bullish_obs, bar_index-OB_bar, htf_high_4, bar_index, htf_low_4, htf_border_bull, 
+                     htf_fill_bull, htf_fill_mitigated_bull, "HTF Covered OB", color.white, htf_border_style, 
+                     htf_border_width, ob_midline_color, ob_midline_style, ob_midline_width, mtf_tf, 
+                     "HTF: " + mtf_tf, "HTF_BULL", max_htf_obs)
+        
+        // --- HTF BEARISH ORDER BLOCK CREATION ---
+        if show_htf_obs and htf_bear_ob_2bar
+            OB_bar := 2
+            f_add_ob(htf_bearish_obs, bar_index-OB_bar, htf_high_2, bar_index, htf_low_2, htf_border_bear, 
+                     htf_fill_bear, htf_fill_mitigated_bear, "HTF Naked OB", color.white, htf_border_style, 
+                     htf_border_width, ob_midline_color, ob_midline_style, ob_midline_width, mtf_tf, 
+                     "HTF: " + mtf_tf, "HTF_BEAR", max_htf_obs)
+        
+        if show_htf_obs and show_htf_covered_OB and htf_bear_ob_3bar and htf_bear_3bar_valid
+            OB_bar := 3
+            f_add_ob(htf_bearish_obs, bar_index-OB_bar, htf_high_3, bar_index, htf_low_3, htf_border_bear, 
+                     htf_fill_bear, htf_fill_mitigated_bear, "HTF Covered OB", color.white, htf_border_style, 
+                     htf_border_width, ob_midline_color, ob_midline_style, ob_midline_width, mtf_tf, 
+                     "HTF: " + mtf_tf, "HTF_BEAR", max_htf_obs)
+        
+        if show_htf_obs and show_htf_covered_OB and htf_bear_ob_4bar and htf_bear_4bar_valid
+            OB_bar := 4
+            f_add_ob(htf_bearish_obs, bar_index-OB_bar, htf_high_4, bar_index, htf_low_4, htf_border_bear, 
+                     htf_fill_bear, htf_fill_mitigated_bear, "HTF Covered OB", color.white, htf_border_style, 
+                     htf_border_width, ob_midline_color, ob_midline_style, ob_midline_width, mtf_tf, 
+                     "HTF: " + mtf_tf, "HTF_BEAR", max_htf_obs)
+        
+        // --- LTF ORDER BLOCK CREATION ---
+        var bool ltf_bullish_candle = na
+        var bool ltf_bearish_candle = na
+        
+        if show_ltf_obs and ltf_is_bull_ob
+            OB_bar := 2
+            f_add_ob(ltf_bullish_obs, bar_index-OB_bar, high[OB_bar], bar_index, low[OB_bar], ltf_border_bull, 
+                     ltf_fill_bull, ltf_fill_mitigated_bull, "LTF Naked OB", color.white, ltf_border_style, 
+                     ltf_border_width, ob_midline_color, ob_midline_style, ob_midline_width, timeframe.period, 
+                     "LTF: " + timeframe.period, "LTF_BULL", max_ltf_obs)
+            ltf_bullish_candle := true
+            ltf_bearish_candle := false
+        
+        if show_ltf_obs and ltf_is_bear_ob
+            OB_bar := 2
+            f_add_ob(ltf_bearish_obs, bar_index-OB_bar, high[OB_bar], bar_index, low[OB_bar], ltf_border_bear, 
+                     ltf_fill_bear, ltf_fill_mitigated_bear, "LTF Naked OB", color.white, ltf_border_style, 
+                     ltf_border_width, ob_midline_color, ob_midline_style, ob_midline_width, timeframe.period, 
+                     "LTF: " + timeframe.period, "LTF_BEAR", max_ltf_obs)
+            ltf_bullish_candle := false
+            ltf_bearish_candle := true
+        
+        // --- UPDATE ALL ORDER BLOCKS ---
+        f_update_ob(htf_bullish_obs, true, true, Aa_ltf, Aaa_ltf, htf_fill_mitigated_bull, delete_htf_mitigated)
+        f_update_ob(htf_bearish_obs, false, true, Aa_ltf, Aaa_ltf, htf_fill_mitigated_bear, delete_htf_mitigated)
+        f_update_ob(ltf_bullish_obs, true, true, Aa_ltf, Aaa_ltf, ltf_fill_mitigated_bull, delete_ltf_mitigated)
+        f_update_ob(ltf_bearish_obs, false, true, Aa_ltf, Aaa_ltf, ltf_fill_mitigated_bear, delete_ltf_mitigated)
+
+// Reset alerts when indicator is hidden
+else
+    isBOSAlert := false
+    isCHOCHAlert := false
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === CANDLE COLORING ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+// Update candle color flags
+if showIndicator and showOrderBlocks
+    htf_bull_candle_color := htf_bull_ob_2bar and colour_htf_candles
+    htf_bear_candle_color := htf_bear_ob_2bar and colour_htf_candles
+    ltf_bull_candle_color := show_ltf_obs and colour_ltf_candles and ltf_is_bull_ob
+    ltf_bear_candle_color := show_ltf_obs and colour_ltf_candles and ltf_is_bear_ob
+else
+    htf_bull_candle_color := false
+    htf_bear_candle_color := false
+    ltf_bull_candle_color := false
+    ltf_bear_candle_color := false
+
+// Apply candle colors
+barcolor(htf_bull_candle_color ? htf_bull_candle : htf_bear_candle_color ? htf_bear_candle : na, offset=-2)
+barcolor(ltf_bull_candle_color ? ltf_bull_candle : ltf_bear_candle_color ? ltf_bear_candle : na, offset=-2)
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+// === ALERTS ===
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+
+alertcondition(condition = showIndicator and showStructures and isBOSAlert, 
+               title = "BOS", message = "BOS")
+alertcondition(condition = showIndicator and showStructures and isCHOCHAlert, 
+               title = "CHOCH", message = "CHOCH")
+alertcondition(condition = showIndicator and showOrderBlocks and 
+               ((htf_bull_ob_2bar) or (htf_bull_ob_3bar and htf_bull_3bar_valid) or (htf_bull_ob_4bar and htf_bull_4bar_valid)), 
+               title = "HTF Bullish OB", message = "HTF Bullish OB")
+alertcondition(condition = showIndicator and showOrderBlocks and 
+               ((htf_bear_ob_2bar) or (htf_bear_ob_3bar and htf_bear_3bar_valid) or (htf_bear_ob_4bar and htf_bear_4bar_valid)), 
+               title = "HTF Bearish OB", message = "HTF Bearish OB")
+alertcondition(condition = showIndicator and showOrderBlocks and ltf_is_bull_ob, 
+               title = "LTF Bullish OB", message = "LTF Bullish OB")
+alertcondition(condition = showIndicator and showOrderBlocks and ltf_is_bear_ob, 
+               title = "LTF Bearish OB", message = "LTF Bearish OB")
+
+// Plot statement required by Pine Script
+plot(na)
